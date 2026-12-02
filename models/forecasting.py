@@ -1,85 +1,85 @@
-"""Forecasting: annual seaborne trade (loaded goods, million tonnes) to 2030.
+"""Model 3: ARIMA forecasts of world seaborne trade.
 
-Three simple methods are compared with a rolling-origin test and the best one
-(lowest error) is used per series: naive, drift, and damped drift.
+World dry cargo and total goods loaded (thousand tonnes). The five years before the test period
+tune the ARIMA order; ARIMA is then compared with the last known value (naive) and the average
+annual change (drift) on the last five years. A future forecast is also made, but the notebook
+warns to check it against the baselines before relying on it.
 """
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 from . import data
 
-CARGOS = ["Total goods", "Dry cargo", "Crude oil", "Other tanker trade"]
-H, START = 3, 15  # test horizon (years) and size of the first training window
-
-
-def f_naive(y, h):
-    return np.repeat(y[-1], h)
-
-
-def f_drift(y, h):
-    return y[-1] + (y[-1] - y[0]) / (len(y) - 1) * np.arange(1, h + 1)
-
-
-def f_damped(y, h, phi: float = 0.8, window: int = 5):
-    slope = np.diff(y[-(window + 1):]).mean()
-    return y[-1] + slope * np.cumsum(phi ** np.arange(1, h + 1))
-
-
-METHODS = {"Naive": f_naive, "Drift": f_drift, "Damped drift": f_damped}
-
-
-def series_table() -> dict:
-    sb = data.load_seaborne()
-    sb = sb[(sb.flow == "loaded") & sb.cargo.isin(CARGOS)]
-    out = {}
-    for (region, cargo), g in sb.groupby(["Economy", "cargo"]):
-        s = g.set_index("Year").Mt.sort_index()
-        if len(s) >= START + 3 and s.notna().all() and len(s) == s.index.max() - s.index.min() + 1:
-            out[(region, cargo)] = s
-    return out
+CARGOS = ["Dry cargo loaded", "Total goods loaded"]
+ORDERS = [(0, 1, 0), (1, 1, 0), (0, 1, 1), (1, 1, 1), (2, 2, 0)]
+HORIZON = 5
 
 
 @dataclass
 class ForecastResult:
-    history: pd.DataFrame   # region, cargo, Year, Mt
-    forecast: pd.DataFrame  # region, cargo, year, forecast_Mt, lo80, hi80, method
-    errors: pd.DataFrame    # method-level error summary
+    history: pd.DataFrame   # Cargo, Year, Trade_thousand_tonnes
+    scores: pd.DataFrame    # Cargo, Model, MAE, RMSE (last five years)
+    tuning: pd.DataFrame    # Cargo, Order, Validation MAE
+    future: pd.DataFrame    # Cargo, Year, Forecast, Lower 95%, Upper 95%
+    test_forecasts: pd.DataFrame  # Cargo, Model, Year, Forecast (the last-five-years comparison)
+    best_orders: dict
+    skipped: list
 
 
-def run_forecast(end_year: int = 2030) -> ForecastResult:
-    ser = series_table()
-    recs = []
-    for key, s in ser.items():
-        y, yrs = s.values, s.index.values
-        for t in range(START, len(y)):
-            hm = min(H, len(y) - t)
-            for name, f in METHODS.items():
-                fc = f(y[:t], hm)
-                for h in range(1, hm + 1):
-                    recs.append((key[0], key[1], name, h, y[t + h - 1] - fc[h - 1]))
-    ev = pd.DataFrame(recs, columns=["region", "cargo", "method", "h", "err"])
-    ev["abs"] = ev.err.abs()
-    errors = ev.groupby("method").agg(MAE=("abs", "mean"), RMSE=("err", lambda e: np.sqrt((e ** 2).mean()))).loc[list(METHODS)]
+def run_forecast(cargos=CARGOS, horizon: int = HORIZON) -> ForecastResult:
+    from statsmodels.tsa.arima.model import ARIMA  # imported here so the rest of the app works without it
 
-    mae = ev.groupby(["region", "cargo", "method"])["abs"].mean().unstack()
-    best = mae.idxmin(axis=1)
-    rmse_h = ev.groupby(["region", "cargo", "method", "h"]).err.apply(lambda e: np.sqrt((e ** 2).mean()))
+    sb = data.load_seaborne()
+    hist, scores, tuning, future, tests, best_orders, skipped = [], [], [], [], [], {}, []
+    for cargo in cargos:
+        trade = sb[(sb.Economy == "World") & (sb.Cargo_type == cargo)].sort_values("Year")
+        y = trade.set_index("Year").Trade_thousand_tonnes.astype(float)
+        if len(y) < 20 or not np.all(np.diff(y.index) == 1):
+            skipped.append(f"Incomplete series: {cargo}")
+            continue
+        history, validation = y.iloc[:-10], y.iloc[-10:-5]
+        development, actual = y.iloc[:-5], y.iloc[-5:]
 
-    rows, hist = [], []
-    for (region, cargo), s in ser.items():
-        hist += [(region, cargo, yr, v) for yr, v in s.items()]
-        method = best[(region, cargo)]
-        n = end_year - int(s.index.max())
-        yhat = METHODS[method](s.values, n)
-        for h in range(1, n + 1):
-            hh = min(h, H)
-            sig = rmse_h[(region, cargo, method, hh)] * np.sqrt(h / hh)
-            rows.append((region, cargo, int(s.index.max()) + h, yhat[h - 1],
-                         max(yhat[h - 1] - 1.28 * sig, 0.0), yhat[h - 1] + 1.28 * sig, method))
+        order_scores = {}
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for order in ORDERS:
+                fit = ARIMA(history.values, order=order).fit()
+                if (getattr(fit, "mle_retvals", None) or {}).get("converged", True):
+                    order_scores[order] = mean_absolute_error(validation, fit.forecast(5))
+            if not order_scores:
+                skipped.append(f"No ARIMA model converged: {cargo}")
+                continue
+            best = min(order_scores, key=order_scores.get)
+            best_orders[cargo] = best
+            tuning += [[cargo, str(o), s] for o, s in order_scores.items()]
+
+            arima_pred = ARIMA(development.values, order=best).fit().forecast(5)
+            naive = np.repeat(development.iloc[-1], 5)
+            drift = development.iloc[-1] + development.diff().mean() * np.arange(1, 6)
+            for name, pred in [("Naive", naive), ("Drift", drift), (f"ARIMA{best}", arima_pred)]:
+                scores.append([cargo, name, mean_absolute_error(actual, pred),
+                               float(np.sqrt(mean_squared_error(actual, pred)))])
+                tests += [[cargo, name, int(yr), float(v)] for yr, v in zip(actual.index, pred)]
+
+            fc = ARIMA(y.values, order=best).fit().get_forecast(horizon)
+            ci = np.asarray(fc.conf_int())
+            years = np.arange(y.index.max() + 1, y.index.max() + 1 + horizon)
+            future.append(pd.DataFrame({"Cargo": cargo, "Year": years, "Forecast": np.asarray(fc.predicted_mean),
+                                        "Lower 95%": ci[:, 0], "Upper 95%": ci[:, 1]}))
+        hist += [[cargo, int(yr), float(v)] for yr, v in y.items()]
+
     return ForecastResult(
-        history=pd.DataFrame(hist, columns=["region", "cargo", "Year", "Mt"]),
-        forecast=pd.DataFrame(rows, columns=["region", "cargo", "year", "forecast_Mt", "lo80", "hi80", "method"]),
-        errors=errors,
+        history=pd.DataFrame(hist, columns=["Cargo", "Year", "Trade_thousand_tonnes"]),
+        scores=pd.DataFrame(scores, columns=["Cargo", "Model", "MAE", "RMSE"]),
+        tuning=pd.DataFrame(tuning, columns=["Cargo", "Order", "Validation MAE"]),
+        future=pd.concat(future, ignore_index=True) if future else pd.DataFrame(
+            columns=["Cargo", "Year", "Forecast", "Lower 95%", "Upper 95%"]),
+        test_forecasts=pd.DataFrame(tests, columns=["Cargo", "Model", "Year", "Forecast"]),
+        best_orders=best_orders,
+        skipped=skipped,
     )

@@ -5,6 +5,9 @@ import pandas as pd
 
 PROCESSED = Path(__file__).resolve().parent.parent / "Datasets" / "processed"
 
+PORTWATCH_COLUMNS = ["portid", "portname", "date", "portcalls", "portcalls_container", "portcalls_dry_bulk",
+                     "portcalls_general_cargo", "portcalls_tanker", "portcalls_roro"]
+
 
 def _csv(name: str, **kw) -> pd.DataFrame:
     return pd.read_csv(PROCESSED / name, low_memory=False, **kw)
@@ -21,6 +24,11 @@ def load_seaborne() -> pd.DataFrame:
     df["flow"] = parts[1]
     df["Mt"] = df.Trade_thousand_tonnes / 1000.0  # million tonnes
     return df.dropna(subset=["cargo", "flow"]).reset_index(drop=True)
+
+
+def load_teu_all() -> pd.DataFrame:
+    """Container throughput for the world, groupings and countries (has `level` and `Code`)."""
+    return _csv("TEU_clean.csv")
 
 
 def load_teu_country() -> pd.DataFrame:
@@ -57,3 +65,10 @@ def load_portcalls() -> pd.DataFrame:
 
 def load_ports() -> pd.DataFrame:
     return _csv("portwatch_ports.csv")
+
+
+def load_portwatch() -> pd.DataFrame:
+    """Daily port calls per port (large file, needs pyarrow). Only the columns the models use are read."""
+    df = pd.read_parquet(PROCESSED / "portwatch_cleaned.parquet", columns=PORTWATCH_COLUMNS)
+    df["date"] = pd.to_datetime(df["date"])
+    return df

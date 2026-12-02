@@ -1,10 +1,16 @@
-"""Reusable models for the Global Maritime Trade Intelligence dashboard.
+"""Models for the Global Maritime Trade Intelligence dashboard.
+
+These are the five models from Capstone_Modelling.ipynb (Sumeya's notebook), turned into
+reusable code, plus the disruption and recovery analysis.
 
 Modules
 -------
-data         loaders for the cleaned CSVs in Datasets/processed
-regression   what explains how much container cargo (TEU) a country handles
-clustering   groups ports into performance profiles (CPPI data)
-forecasting  annual seaborne trade forecasts (naive, drift, damped trend)
-anomalies    unusual traffic days at chokepoints
+data         loaders for the cleaned files in Datasets/processed
+regression   Model 1: multiple linear regression for container throughput (TEU)
+neural_net   Model 2: neural network (MLP) for container throughput
+forecasting  Model 3: ARIMA forecasts of world seaborne trade
+clustering   Model 4: K-Means port groups from PortWatch port calls
+anomalies    Model 5: Isolation Forest on monthly port activity
+disruptions  disruption and recovery at chokepoints
+findings     plain-language summary of the model results
 """
