@@ -13,3 +13,4 @@ __pycache__/
 .env
 
 Datasets/raw/daily_ports_all.csv
+wandb/
