@@ -1,0 +1,1 @@
+{"_step":154,"best_stop_mse":0.42115718126296997,"_wandb":{"runtime":10},"_runtime":10,"_timestamp":1.7962109648302667e+09,"epoch":154,"train_mse":0.4151577949523926,"stop_mse":0.437191903591156,"epochs_run":155}

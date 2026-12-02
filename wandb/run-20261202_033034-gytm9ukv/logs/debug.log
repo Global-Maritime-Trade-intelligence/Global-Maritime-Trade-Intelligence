@@ -1,0 +1,26 @@
+2026-12-02 03:30:34,876 INFO    MainThread:17816 [wandb_init.py:setup_run_log_directory():740] Logging user logs to C:\Users\user\Documents\Global-Maritime-Trade-Intelligence\wandb\run-20261202_033034-gytm9ukv\logs\debug.log
+2026-12-02 03:30:34,877 INFO    MainThread:17816 [wandb_init.py:setup_run_log_directory():741] Logging internal logs to C:\Users\user\Documents\Global-Maritime-Trade-Intelligence\wandb\run-20261202_033034-gytm9ukv\logs\debug-internal.log
+2026-12-02 03:30:34,878 INFO    MainThread:17816 [wandb_init.py:monkeypatch_ipython():659] configuring jupyter hooks <wandb.sdk.wandb_init._WandbInit object at 0x0000010F2A0EFAF0>
+2026-12-02 03:30:34,878 INFO    MainThread:17816 [wandb_init.py:init():784] calling init triggers
+2026-12-02 03:30:34,878 INFO    MainThread:17816 [wandb_init.py:init():789] wandb.init called with sweep_config: {}
+config: {'ports': 1202, 'features': ['calls_day', 'tonnes_day', 'share_cont', 'share_dry', 'share_gen', 'share_roro', 'share_tank', 'cv_calls'], 'chosen_k': 6, 'n_init': 20, '_wandb': {}}
+2026-12-02 03:30:34,878 INFO    MainThread:17816 [wandb_init.py:init():832] starting backend
+2026-12-02 03:30:34,879 INFO    MainThread:17816 [wandb_init.py:init():847] sending inform_init request
+2026-12-02 03:30:34,896 INFO    MainThread:17816 [wandb_init.py:init():852] backend started and connected
+2026-12-02 03:30:34,910 INFO    MainThread:17816 [wandb_run.py:_label_probe_notebook():1213] probe notebook
+2026-12-02 03:30:34,910 INFO    MainThread:17816 [wandb_run.py:_label_probe_notebook():1223] Unable to probe notebook: 'NoneType' object has no attribute 'get'
+2026-12-02 03:30:34,911 INFO    MainThread:17816 [wandb_init.py:init():922] updated telemetry
+2026-12-02 03:30:35,161 INFO    MainThread:17816 [wandb_init.py:init():940] communicating run to backend with 90.0 second timeout
+2026-12-02 03:30:37,933 INFO    MainThread:17816 [wandb_run.py:_console_start():2531] atexit reg
+2026-12-02 03:30:37,933 INFO    MainThread:17816 [wandb_run.py:_redirect():2381] redirect: wrap_raw
+2026-12-02 03:30:37,933 INFO    MainThread:17816 [wandb_run.py:_redirect():2450] Wrapping output streams.
+2026-12-02 03:30:37,934 INFO    MainThread:17816 [wandb_run.py:_redirect():2473] Redirects installed.
+2026-12-02 03:30:37,936 INFO    MainThread:17816 [wandb_init.py:init():1007] run started, returning control to user process
+2026-12-02 03:30:38,209 INFO    MainThread:17816 [wandb_run.py:_finish():2303] finishing run cgyrith-moringa-school/global-maritime-trade-intelligence/gytm9ukv
+2026-12-02 03:30:38,210 INFO    MainThread:17816 [jupyter.py:save_history():441] not saving jupyter history
+2026-12-02 03:30:38,210 INFO    MainThread:17816 [jupyter.py:save_ipynb():368] not saving jupyter notebook
+2026-12-02 03:30:38,210 INFO    MainThread:17816 [wandb_init.py:_jupyter_teardown():638] cleaning up jupyter logic
+2026-12-02 03:30:38,211 INFO    MainThread:17816 [wandb_run.py:_atexit_cleanup():2498] got exitcode: 0
+2026-12-02 03:30:38,211 INFO    MainThread:17816 [wandb_run.py:_restore():2480] restore
+2026-12-02 03:30:38,212 INFO    MainThread:17816 [wandb_run.py:_restore():2486] restore done
+2026-12-02 03:30:40,688 INFO    MainThread:17816 [wandb_run.py:_footer_sync_info():3955] logging synced files
