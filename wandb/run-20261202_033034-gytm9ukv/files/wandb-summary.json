@@ -1,1 +1,0 @@
-{"subsample_ARI_mean":0.9443545413809625,"_wandb":{"runtime":3},"k":8,"calinski_harabasz":310.1247419773559,"_step":6,"seed_ARI_mean":0.9985045629410637,"_timestamp":1.7962110379951906e+09,"subsample_ARI_p5":0.8656338814174956,"silhouette":0.27296163570803905,"davies_bouldin":1.1549915481137936,"_runtime":3,"smallest_cluster":23}
